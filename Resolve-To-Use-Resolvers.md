@@ -1,0 +1,119 @@
+by Piotr Kalachyn
+
+[#Angular](https://angular.io/)
+
+> The article touches on the power of [*resolvers*](https://angular.io/api/router/Resolve) in Angular routing and why we should all use and enjoy them.
+Please refer to the [demo application](https://stackblitz.com/edit/ng-timely-data-pk-indexed-db).
+
+
+Generally, resolvers are for preparing data in the Router (namely, in the data object of a route), synchronously or	asynchronously, before navigation to a given route can take place. Moreover, if any of the resolvers of a route does not resolve its data, navigation is aborted.
+
+```
+{
+   path: "edit/:userId",
+   component: UserEditComponent,
+   resolve: { user: UserResolver }
+}
+```
+
+In the example above `UserEditComponent` will find the object user as `activatedRoute.snapshot.data.user`.
+
+So, you can view resolvers as a kind of data-fetching, data-driven guardians (pun intended) of your routes. They are executed after all the activation guards of a route (and those of its children’s) have resolved to true and all the ancestor routes’ resolvers have successfully resolved their data.
+
+What is hot and cool about it?
+
+Firstly, it allows us to build components that have no blooming idea where their data come from. We like our components dumber, don’t we? Just like we outsource data acquisition and persistence operations to a service which is agnostic of ways information is presented to or entered by the user, we can now take one step further and move the flow of consuming a service into a separate unit – a resolver. So, our data-origin-agnostic component can rest assured that by the time it is initialized relevant data has been made available to it.
+
+Secondly, resolvers are reusable. Once you have one, you can graft it onto another branch of a routing tree:
+
+```
+{
+	 path: "user-messages/:userId",
+	 component: UserMessagesComponent,
+	 resolve: {
+	    messages: UserMessagesResolver,
+	    user: UserResolver
+	 }
+}
+```
+
+Thirdly, resolved data is inherited by child routes. Consider the following setup (as in `src/app/users/users-routing.module.ts`):
+	 
+
+```
+{
+    path: "resolve-edit/:userId",
+    resolve: { user: UserResolver },
+    children: [
+        {
+          path: "",
+          pathMatch: "full",
+          component: UserResolveEditComponent
+        },
+        {
+          path: "messages",
+          component: UserMessagesComponent
+        }
+    ]
+}
+```
+
+Here, both `UserResolveEditComponent` and `UserMessagesComponent` will have user in their route data, because it hasbeen resolved in the parent route (the components themselves do not need to be nested). Thus, we have another (andlean) way to share data between several components, without a service: the data will be resolved during navigationand destroyed when the application leaves the route.
+
+Fourthly, the user experience can be made much smoother. The flow of data acquisition that we outsource to resolvers can and should be decorated with all the necessary UI elements like spinning wait indicators and modal error alerts. Yet while we provide the clear feedback to the end user, the main picture does not flicker: the application will actually start navigation once (but only when) all the required data has been resolved.
+
+To demonstrate the above I have created this mocked-up application that creates data entries (users) and lets 
+edit them in two ways.
+
+One way (let’s call it view-first) is what we have seen perhaps too often, taken right from the [schoolbook](
+https://angular.io/tutorial/toh-pt6):
+
+```
+export class HeroDetailComponent implements OnInit {
+    hero: Hero;
+
+    constructor(private heroService: HeroService) {}
+
+    ngOnInit() {
+      this.getHero();
+    }
+```
+
+Looks familiar, right? It rings Big Ben even in 2020.
+
+The pattern is like this: we instantiate and display a component and let it get data. Create a form and populate it with the data received. We’ve crafted and sold a lot of software like that. It works fine, until it doesn’t. I’ll get back to it in a short while.
+
+The other way (to contrast, I’ll call it data-first) inverts the timing: get data first, and if/when you have it, display the editing component.
+
+In `user.resolver.ts`
+
+```
+return this.usersService.getUser(userId).pipe(
+  finalize(() => this.spinner.remove(spinnerSubscription)),
+  catchError(error => {
+    this.modalDialog.showError(error);
+    return throwError(error);
+  })
+  );
+```
+In `user-resolve-edit.component.ts`
+
+```
+export class UserResolveEditComponent implements OnInit {
+  user: User;
+
+  constructor(private route: ActivatedRoute) {}
+
+  ngOnInit() {
+      this.user = this.route.snapshot?.data?.user;
+      this.populateForm();
+  }
+
+  ...
+```
+
+Why rush to navigate (shifting the user’s over-exploited attention) from a list of entries to an entry detail form if you haven’t fetched the entry yet? Once you’ve got it, you will show a form the user can work on right away. And what if you don’t get any data? Maybe the entry no longer exists, or has become classified, or the user’s train is passing through a tunnel, or there’s a huge transaction in progress on the backend server? All you care is to pop-up a neat, informative error alert from the resolver and just cancel navigation – flicker-free. Your component will not be rushed into the DOM. And because navigation didn’t take place, your original view was not destroyed and doesn’t have to be re-instantiated. In our example, if you click any of the “Try to resolve” buttons, you will see an error message right above the unshakable list of entries which will not be re-fetched from the data. However, click a “Try to get” button, and you will see browser changing location to a user editing component and back, just to display an error… and fetch the same list of users again.
+
+A side benefit of the data-first attitude is that you minimize situations when you really need to veil the whole of the screen with a modal shady layer and a spinner to prevent the user from clicking controls that are waiting for data. In the sample application here I only use non-modal spinners that hover in a corner of the screen, leaving the user with freedom to click around.
+
+Please, share your feedback via [piotr.kalachyn@gmail.com](piotr.kalachyn@gmail.com)
