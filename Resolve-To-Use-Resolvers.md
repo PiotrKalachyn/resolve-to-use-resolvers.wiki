@@ -62,7 +62,7 @@ Thirdly, resolved data is inherited by child routes. Consider the following setu
 }
 ```
 
-Here, both `UserResolveEditComponent` and `UserMessagesComponent` will have user in their route data, because it has been resolved in the parent route (the components themselves do not need to be nested). Thus, we have another (and lean) way to share data between several components, without a service: the data will be resolved during navigation and destroyed when the application leaves the route.
+Here, both [`UserResolveEditComponent`](https://github.com/PiotrKalachyn/resolve-to-use-resolvers/blob/master/src/app/users/user-resolve-edit/user-resolve-edit.component.ts) and [`UserMessagesComponent`](https://github.com/PiotrKalachyn/resolve-to-use-resolvers/blob/master/src/app/users/user-messages/user-messages.component.ts) will have user in their route data, because it has been resolved in the parent route (the components themselves do not need to be nested). Thus, we have another (and lean) way to share data between several components, without a service: the data will be resolved during navigation and destroyed when the application leaves the route.
 
 Fourthly, the user experience can be made much smoother. The flow of data acquisition that we outsource to resolvers can and should be decorated with all the necessary UI elements like spinning wait indicators and eventual modal error alerts. Yet while we provide that clear visual feedback to the end user, the main picture does not flicker: the application will actually start navigation once (and only when) all the required data has been resolved.
 
@@ -84,11 +84,11 @@ export class HeroDetailComponent implements OnInit {
 
 Looks familiar, right? It rings Big Ben even in 2020.
 
-The pattern is like this: a component is instantiated, initialized, and begins to gets its data from a service. This is how `UserGetEditComponent` is organized. It creates a form and populates it with the data received. We’ve crafted and sold a lot of software like that. It works fine... until it doesn’t. I’ll get back to it in a short while.
+The pattern is like this: a component is instantiated, initialized, and begins to gets its data from a service. This is how [`UserGetEditComponent`](https://github.com/PiotrKalachyn/resolve-to-use-resolvers/blob/master/src/app/users/user-get-edit/user-get-edit.component.ts) is organized. It creates a form and populates it with the data received. We’ve crafted and sold a lot of software like that. It works fine... until it doesn’t. I’ll get back to it in a short while.
 
 The other way (to contrast, I’ll call it data-first) inverts the timing: get data first, and if/when you have it, display the editing component.
 
-In `user.resolver.ts`
+In [`user.resolver.ts`](https://github.com/PiotrKalachyn/resolve-to-use-resolvers/blob/master/src/app/users/user.resolver.ts)
 
 ```
 return this.usersService.getUser(userId).pipe(
@@ -99,7 +99,7 @@ return this.usersService.getUser(userId).pipe(
   })
   );
 ```
-In `user-resolve-edit.component.ts`
+In [`user-resolve-edit.component.ts`](https://github.com/PiotrKalachyn/resolve-to-use-resolvers/blob/master/src/app/users/user-resolve-edit/user-resolve-edit.component.ts)
 
 ```
 export class UserResolveEditComponent implements OnInit {
