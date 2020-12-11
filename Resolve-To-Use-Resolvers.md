@@ -18,7 +18,7 @@ Generally, resolvers are for preparing data in the Router (namely, in the data o
 
 In the example above `UserEditComponent` will be given the object `user` as `activatedRoute.snapshot.data.user`.
 
-So, you can view resolvers as a kind of data-fetching, data-driven guardians (pun intended) of your routes. They are executed after all the activation guards of a route (and those of its children’s) have resolved to `true` and all the ancestor routes’ resolvers have successfully brought home their data.
+So, you can view resolvers as a kind of data-fetching, data-driven guardians of your routes: while guards only restrict access, resolvers both provide data for your components and can block access to them. Resolvers are executed after all the activation guards of a route (and those of its children’s) have resolved to `true` and all the ancestor routes’ resolvers have successfully brought home their data.
 
 What is hot and cool about it?
 
